@@ -39,7 +39,13 @@ async function rpc<T>(method: string, params: unknown[]): Promise<T> {
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`Solana RPC ${res.status} on ${method}`);
+  if (!res.ok) {
+    const hint =
+      res.status === 403 || res.status === 429
+        ? " The public Solana RPC limits cloud servers; set SOLANA_RPC_URL to a dedicated RPC (for example a free Helius key)."
+        : "";
+    throw new Error(`Solana RPC ${res.status} on ${method}.${hint}`);
+  }
   const json = (await res.json()) as { result?: T; error?: { message: string } };
   if (json.error) throw new Error(`Solana RPC error on ${method}: ${json.error.message}`);
   return json.result as T;

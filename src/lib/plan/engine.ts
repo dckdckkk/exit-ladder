@@ -3,8 +3,10 @@ import type { Flag, MarketInput, Plan, PlanInput, PoolInput, Tranche } from "./t
 
 /** Hard limits that keep the plan sane. */
 export const LIMITS = {
-  /** A tranche may be at most this share of the average hourly sell volume. */
+  /** Aim for tranches no bigger than this share of the average hourly sell volume (soft: only within the window). */
   volumeShare: 0.1,
+  /** Never split into tranches smaller than this, in USD (network fees and effort aren't worth it). */
+  minTrancheUsd: 100,
   /** At most this many tranches per hour (15 minutes apart). */
   maxPerHour: 4,
   /** Pools with no trade in 24h are ignored. */
@@ -146,7 +148,7 @@ export function buildPlan(input: PlanInput, market: MarketInput): Plan {
   const dumpImpact = impactPct(A, L);
   const dumpLoss = saleValueUsd * (dumpImpact / 100);
 
-  // 3. Max tranche size.
+  // 3. Size limits.
   const impactCap = maxAmountForImpact(input.maxImpactPct, L);
   const sellVolumes = active.map(poolSellVolume24h).filter((v): v is number => v !== null);
   let hourlySellUsd: number | null = sellVolumes.length ? sellVolumes.reduce((s, v) => s + v, 0) / 24 : null;
@@ -156,26 +158,33 @@ export function buildPlan(input: PlanInput, market: MarketInput): Plan {
   }
   const volumeCap = hourlySellUsd !== null && hourlySellUsd > 0 ? (LIMITS.volumeShare * hourlySellUsd) / price : Infinity;
 
-  let trancheMax = Math.min(impactCap, volumeCap);
-  let limitedBy: Plan["ladder"]["limitedBy"] = impactCap <= volumeCap ? "impact" : "volume";
-  if (A <= trancheMax) {
-    trancheMax = A;
-    limitedBy = "whole-amount";
-  }
-
-  // 4. Count and schedule.
+  // 4. Count and schedule. The impact limit is hard: it decides whether the sale fits the window.
+  // The volume share is soft: it spreads the sale further, but only inside the window and never below the minimum tranche.
   const profile = volumeProfile(market.candles);
   const hours = Math.max(1, Math.floor(input.maxHours));
   const capacity = hours * LIMITS.maxPerHour;
-  let n = trancheMax > 0 ? Math.ceil(A / trancheMax - 1e-9) : capacity;
-  const fitsWindow = n <= capacity;
+  const nImpact = A <= impactCap ? 1 : impactCap > 0 ? Math.ceil(A / impactCap - 1e-9) : Infinity;
+  const fitsWindow = nImpact <= capacity;
   let tradeoff: Plan["tradeoff"] = null;
+  let n: number;
+  let limitedBy: Plan["ladder"]["limitedBy"];
   if (!fitsWindow) {
     tradeoff = {
-      hoursNeededAtMaxImpact: Math.ceil(n / LIMITS.maxPerHour),
+      hoursNeededAtMaxImpact: Number.isFinite(nImpact) ? Math.ceil(nImpact / LIMITS.maxPerHour) : Infinity,
       impactPctIfKeepWindow: impactPct(A / capacity, L),
     };
     n = capacity;
+    limitedBy = "impact";
+  } else if (nImpact === 1) {
+    // Selling everything at once already stays inside the impact limit.
+    n = 1;
+    limitedBy = "whole-amount";
+  } else {
+    const nVolume = Number.isFinite(volumeCap) && volumeCap > 0 ? Math.ceil(A / volumeCap - 1e-9) : 1;
+    const nMinSize = Math.max(1, Math.floor(saleValueUsd / LIMITS.minTrancheUsd));
+    const nSoft = Math.min(nVolume, capacity, nMinSize);
+    n = Math.max(nImpact, nSoft);
+    limitedBy = n > nImpact ? "volume" : "impact";
   }
   const trancheAmount = A / n;
   const times = scheduleTranches(n, market.nowSec, hours, profile);
@@ -240,7 +249,7 @@ export function buildPlan(input: PlanInput, market: MarketInput): Plan {
     assumptions: [
       "Price impact uses a constant-product model on the combined token-side liquidity of pools that traded in the last 24h. Concentrated-liquidity pools can behave differently, so every tranche is re-checked against a live Jupiter quote before you sell.",
       "Liquidity is assumed to recover between tranches (arbitrage and other traders refill the pools). Tranches are spaced at least 15 minutes apart.",
-      `A tranche is capped at ${LIMITS.volumeShare * 100}% of the average hourly sell volume, so the plan never dominates the market.`,
+      `Your impact limit is the hard rule. Inside your time window the plan also tries to keep each tranche under ${LIMITS.volumeShare * 100}% of the average hourly sell volume, but never splits below $${LIMITS.minTrancheUsd} per tranche.`,
       "Waiting risk is one standard deviation of the hourly price move, scaled by the square root of the time each tranche waits. It can go either way.",
       "Estimates exclude swap fees and network fees.",
     ],

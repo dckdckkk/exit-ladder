@@ -182,7 +182,7 @@ export function PlanResult({ plan, children }: { plan: Plan; children?: React.Re
             <li key={a}>{a}</li>
           ))}
           <li>
-            Each tranche is capped by {ladder.limitedBy === "impact" ? "your price-impact limit" : ladder.limitedBy === "volume" ? "the market's hourly sell volume" : "nothing: the whole amount fits in one sell"}.
+            {ladder.limitedBy === "impact" ? "Tranche size is set by your price-impact limit." : ladder.limitedBy === "volume" ? "Your impact limit is met; the sale is spread further so each tranche stays small next to the hourly sell volume." : "The whole amount fits in one sell inside your impact limit."}
           </li>
         </ul>
         <h4 className="mt-4 text-xs font-medium">Where each number comes from</h4>

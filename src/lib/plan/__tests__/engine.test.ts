@@ -44,11 +44,31 @@ describe("buildPlan", () => {
     for (const t of plan.ladder.tranches) expect(t.impactPct).toBeLessThanOrEqual(1.5 + 1e-9);
   });
 
-  it("caps a tranche at 10% of hourly sell volume", () => {
-    // 24k sell volume per day → 1000/h → 100 tokens per tranche at $1, well below the impact cap.
+  it("sells in one go when that already stays inside the impact limit", () => {
+    // 1000 tokens into 100k of liquidity is ~1% impact, under the 10% limit, even though it's above 10% of hourly volume.
     const plan = buildPlan(input({ amount: 1000, maxImpactPct: 10 }), market());
+    expect(plan.ladder.tranches).toHaveLength(1);
+    expect(plan.ladder.limitedBy).toBe("whole-amount");
+    expect(plan.ladder.fitsWindow).toBe(true);
+    expect(plan.tradeoff).toBeNull();
+  });
+
+  it("spreads further toward 10% of hourly volume, but only inside the window", () => {
+    // Impact alone needs 2 tranches; volume would want 200, the 24h window allows 96.
+    const plan = buildPlan(input({ amount: 20_000, maxImpactPct: 10 }), market());
     expect(plan.ladder.limitedBy).toBe("volume");
-    expect(plan.ladder.trancheAmount).toBeCloseTo(100, 6);
+    expect(plan.ladder.tranches).toHaveLength(96);
+    expect(plan.ladder.fitsWindow).toBe(true);
+    expect(plan.tradeoff).toBeNull();
+  });
+
+  it("never splits below $100 a tranche", () => {
+    // Almost no sell volume, so the volume share alone would make tiny tranches.
+    const thin = pool({}, { sell_volume_usd: { m5: "0", h1: "1", h6: "6", h24: "24" } });
+    const plan = buildPlan(input({ amount: 1500, maxImpactPct: 1 }), market({ pools: [thin] }));
+    expect(plan.ladder.tranches).toHaveLength(15);
+    expect(plan.ladder.trancheAmount * plan.priceUsd).toBeCloseTo(100, 6);
+    expect(plan.ladder.fitsWindow).toBe(true);
   });
 
   it("amount larger than liquidity: flags it and offers a tradeoff when it won't fit", () => {
