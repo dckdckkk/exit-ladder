@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Attribution } from "@/components/Attribution";
+import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,7 +13,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
-        <main className="flex-1">{children}</main>
+        <Providers>
+          <main className="flex-1">{children}</main>
+        </Providers>
         <footer className="border-t border-line px-6 py-4 flex items-center justify-between gap-4">
           <span className="text-xs text-muted">Exit Ladder · built for the Long Tail hackathon</span>
           <Attribution />
