@@ -1,24 +1,46 @@
 # Exit Ladder
 
-**Sell a thin Solana token without crashing its price.**
+**Compare a one-shot sale with a staged exit for a thin Solana token.**
 
-Exit Ladder reads a token's real on-chain liquidity and volume from the CoinGecko API, shows what selling everything at once would cost you, and turns the sale into a ladder of smaller sells at the hours the market is busiest. Each sell is re-checked against a live Jupiter quote and signed in your own wallet.
+Exit Ladder reads a token's real on-chain liquidity and volume from the CoinGecko API, estimates the price impact of selling at once, and proposes a schedule of smaller swaps using historical volume. Each sell is re-checked against a live Jupiter quote and signed in your own wallet.
 
 Built from scratch for the Long Tail hackathon (CoinGecko API × Superteam Earn), December 2026. Track: Trading & Financial Markets.
 
-- Live app: _add the Vercel link here_
-- Demo video: _add the video link here_
+- [Live app](https://exitladderr.vercel.app/) · pick **POPCAT** to run the wallet-free demo.
+- [Hackathon video](https://youtu.be/0gU_CqGHPQk) · under three minutes, English narration and captions.
+
+## Try the demo
+
+1. Open the live app and choose **POPCAT**. The preset models a hypothetical position worth about $25,000.
+2. Compare the estimated proceeds of one swap and the staged plan. Then check **The cost of waiting**: price movement during the schedule can outweigh the modeled impact savings.
+3. Open **How we calculated this** to see the CoinGecko inputs and the model's assumptions. No wallet or transaction is required.
+
+## Screenshots
+
+**Demo presets.** Start a plan without connecting a wallet.
+
+![Exit Ladder home showing wallet-free Solana token presets](docs/screenshots/01-wallet-free-demo.jpg)
+
+**Estimated proceeds.** One swap and a staged plan shown side by side, before fees.
+
+![POPCAT comparison showing estimated proceeds for one sale and staged swaps](docs/screenshots/02-price-impact-comparison.jpg)
+
+**Market impact and timing.** The plan shows where order size and historical hourly volume matter.
+
+![Estimated price impact curve and schedule over typical hourly market volume](docs/screenshots/03-impact-and-volume-charts.jpg)
+
+Screenshots show one recorded market snapshot, not live quotes or executed trades. Data by [CoinGecko API](https://www.coingecko.com/en/api).
 
 ## The problem
 
-On long-tail Solana tokens, a single market sell can move the price 5–30%. Most wallets show a price-impact number at the last second, but nothing helps you plan the exit: how much you can sell at once, when, and what waiting costs. People either dump and lose a big part of what they hold, or freeze and hold too long.
+A sale can move the price of a thinly traded token, especially when the order is large relative to available liquidity. A swap quote can show that order's estimated impact, but planning an exit also means deciding how much to sell at once, how long to wait, and what risk that delay introduces.
 
 ## What it does
 
 1. **Pick a token.** Connect Phantom or Solflare, paste any wallet (read-only), paste a token address, or press one of the demo buttons (JUP, POPCAT, FWOG: deep, shallow and very thin liquidity).
 2. **Set your limits.** How much to sell, the most price impact you'll accept per sell, how many hours you have, and whether you want USDC or SOL.
 3. **Get the plan.**
-   - Sell-everything-now vs the ladder, side by side, and how many dollars the ladder keeps in your pocket.
+   - Sell-everything-now vs the ladder, side by side, and the modeled difference in proceeds before fees.
    - A chart of how price impact grows with sell size, with your limit, one tranche and the whole amount marked.
    - A timeline of your sells next to the market's usual volume for each hour.
    - The cost of waiting: how much the price usually moves while the ladder runs.
@@ -28,7 +50,7 @@ On long-tail Solana tokens, a single market sell can move the price 5–30%. Mos
 
 Exit Ladder never holds your keys and never signs anything for you.
 
-## How Coingecko API is used
+## How CoinGecko API is used
 
 All market data comes from the CoinGecko onchain (GeckoTerminal) endpoints, on the `solana` network, called server-side so the API key never reaches the browser.
 
@@ -44,7 +66,7 @@ All market data comes from the CoinGecko onchain (GeckoTerminal) endpoints, on t
 The plan engine (`src/lib/plan/engine.ts`) turns that data into the plan:
 
 - **Price impact** uses a constant-product model on the combined token-side liquidity of active pools: `impact = Δ / (L + Δ)`.
-- **Tranche size** is the smaller of what keeps impact under your limit and 10% of the average hourly sell volume, so the plan never dominates the market.
+- **Tranche size** is first evaluated against the estimated price-impact limit and time window. When multiple tranches fit, 10% of average hourly sell volume is a soft sizing target: the planner can spread the order further within the window, subject to its minimum tranche size. If the requested impact limit and time window cannot both be met, the app shows the tradeoff rather than promising that the limit is met.
 - **Timing** puts the first sell now and the rest in the busiest hours of the last seven days, at least 15 minutes apart.
 - **Waiting risk** is one standard deviation of hourly log returns, scaled by the square root of how long each tranche waits.
 
@@ -59,10 +81,10 @@ Responses are cached in memory (prices and pools 60s, candles and token info 10 
 
 ## Run it locally
 
-Requires Node 20.9 or newer.
+Use Node.js 24 for the app and its lint/test commands.
 
 ```bash
-npm install
+npm ci
 cp .env.example .env.local   # all keys are optional
 npm run dev
 ```
@@ -81,6 +103,7 @@ On Vercel, add the same variables under Project → Settings → Environment Var
 
 ```bash
 npm test                        # plan engine and unit tests (vitest)
+npx next typegen                # generate Next.js route types on a fresh checkout
 npm run typecheck
 npm run lint
 npm run build
@@ -111,3 +134,4 @@ src/components/plan/*     The app: token picker, sell panel, results, charts, tr
 Exit Ladder is a planning tool, not financial advice. You decide whether and when to sell, and you sign every transaction yourself.
 
 Data by [CoinGecko API](https://www.coingecko.com/en/api).
+
