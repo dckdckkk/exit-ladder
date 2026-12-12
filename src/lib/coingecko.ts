@@ -150,11 +150,8 @@ function stripNetwork(id: string | undefined | null): string | null {
   return id.startsWith(`${NETWORK}_`) ? id.slice(NETWORK.length + 1) : id;
 }
 
-export function num(v: unknown): number | null {
-  if (v === null || v === undefined || v === "") return null;
-  const n = typeof v === "number" ? v : Number(v);
-  return Number.isFinite(n) ? n : null;
-}
+import { num } from "./num";
+export { num };
 
 function toPool(p: PoolResource): Pool {
   return {
