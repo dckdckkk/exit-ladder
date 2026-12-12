@@ -149,6 +149,12 @@ describe("scheduleTranches", () => {
     expect(hours).toEqual(expect.arrayContaining([14, 15]));
   });
 
+  it("keeps 15 minutes between sells when now is just before the hour", () => {
+    const now = NOW + 44 * 60; // 12:44
+    const times = scheduleTranches(96, now, 24, profile);
+    for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeGreaterThanOrEqual(15 * 60);
+  });
+
   it("keeps tranches at least 15 minutes apart and inside the window", () => {
     const times = scheduleTranches(40, NOW, 12, profile);
     expect(times).toHaveLength(40);

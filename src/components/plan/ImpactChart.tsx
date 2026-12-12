@@ -20,7 +20,7 @@ export function ImpactChart({
   return (
     <div className="h-56 w-full">
       <ResponsiveContainer>
-        <AreaChart data={curve} margin={{ top: 10, right: 12, left: -8, bottom: 0 }}>
+        <AreaChart data={curve} margin={{ top: 10, right: 12, left: 4, bottom: 0 }}>
           <defs>
             <linearGradient id="impactFill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#f87171" stopOpacity={0.35} />
@@ -38,7 +38,7 @@ export function ImpactChart({
           <Area type="monotone" dataKey="impactPct" stroke="#f87171" fill="url(#impactFill)" strokeWidth={2} isAnimationActive={false} />
           <ReferenceLine y={maxImpactPct} stroke="#7dd3a8" strokeDasharray="4 4" label={{ value: "your limit", position: "insideTopLeft", fill: "#7dd3a8", fontSize: 11 }} />
           {trancheAmount < amount && (
-            <ReferenceLine x={trancheAmount} stroke="#7dd3a8" label={{ value: "one tranche", position: "insideTopRight", fill: "#7dd3a8", fontSize: 11 }} />
+            <ReferenceLine x={trancheAmount} stroke="#7dd3a8" label={{ value: "one tranche", position: "insideTopLeft", fill: "#7dd3a8", fontSize: 11 }} />
           )}
           <ReferenceLine x={amount} stroke="#f87171" label={{ value: "all at once", position: "insideTopRight", fill: "#f87171", fontSize: 11 }} />
         </AreaChart>

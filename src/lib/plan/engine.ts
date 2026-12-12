@@ -111,7 +111,10 @@ export function scheduleTranches(
   for (const t of chosen) {
     for (let k = 0; k < perHour && times.length < n; k++) times.push(t + k * 15 * 60);
   }
-  return times.slice(0, n).sort((a, b) => a - b);
+  const sorted = times.slice(0, n).sort((a, b) => a - b);
+  // Keep every sell at least 15 minutes after the one before (the first slot is "now", not on the hour).
+  for (let i = 1; i < sorted.length; i++) sorted[i] = Math.max(sorted[i], sorted[i - 1] + 15 * 60);
+  return sorted;
 }
 
 export function buildPlan(input: PlanInput, market: MarketInput): Plan {

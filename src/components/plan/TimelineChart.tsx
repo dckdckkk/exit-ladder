@@ -29,7 +29,7 @@ export function TimelineChart({ plan }: { plan: Plan }) {
   return (
     <div className="h-56 w-full">
       <ResponsiveContainer>
-        <BarChart data={data} margin={{ top: 10, right: 12, left: -8, bottom: 0 }} barGap={2}>
+        <BarChart data={data} margin={{ top: 10, right: 12, left: 4, bottom: 0 }} barGap={2}>
           <CartesianGrid stroke="#262a31" vertical={false} />
           <XAxis dataKey="label" interval="preserveStartEnd" minTickGap={16} {...AXIS} />
           <YAxis tickFormatter={(v) => formatUsd(v, { compact: true })} width={56} {...AXIS} />
