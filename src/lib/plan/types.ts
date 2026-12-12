@@ -25,6 +25,8 @@ export interface PoolInput {
 /** Everything the engine reads. All of it comes from CoinGecko. */
 export interface MarketInput {
   symbol: string | null;
+  /** Token decimals, needed to turn tranche amounts into raw units for a swap. */
+  decimals: number | null;
   /** Token price in USD. */
   priceUsd: number;
   pools: PoolInput[];
@@ -77,6 +79,7 @@ export interface Tranche {
 export interface Plan {
   mint: string;
   symbol: string | null;
+  decimals: number | null;
   input: PlanInput;
   priceUsd: number;
   saleValueUsd: number;

@@ -5,6 +5,7 @@ import type { Plan } from "@/lib/plan/types";
 import { PlanResult } from "./PlanResult";
 import { SellPanel, type SellSettings } from "./SellPanel";
 import { TokenPicker } from "./TokenPicker";
+import { TrancheRunner } from "./TrancheRunner";
 import type { SelectedToken } from "./types";
 
 type PlanState = { kind: "idle" } | { kind: "loading" } | { kind: "error"; message: string } | { kind: "done"; plan: Plan };
@@ -58,7 +59,11 @@ export function ExitLadderApp() {
           <div className="flex min-h-64 items-center justify-center rounded-2xl border border-line bg-panel text-sm text-muted">Reading pools, volume and price history…</div>
         )}
         {plan.kind === "error" && <div className="rounded-2xl border border-red-500/30 bg-red-500/5 p-5 text-sm text-red-300">{plan.message}</div>}
-        {plan.kind === "done" && <PlanResult plan={plan.plan} />}
+        {plan.kind === "done" && (
+          <PlanResult plan={plan.plan}>
+            <TrancheRunner plan={plan.plan} decimals={plan.plan.decimals ?? token?.decimals ?? null} />
+          </PlanResult>
+        )}
       </div>
     </div>
   );

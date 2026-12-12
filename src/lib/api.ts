@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { CoinGeckoError } from "./coingecko";
+import { JupiterError } from "./jupiter";
 import { isSolanaAddress } from "./solana";
 
 export function badRequest(message: string) {
@@ -20,6 +21,10 @@ export async function handle<T>(work: () => Promise<T>) {
   } catch (err) {
     if (err instanceof CoinGeckoError) {
       const status = err.status === 429 ? 429 : err.status === 404 ? 404 : 502;
+      return NextResponse.json({ error: err.message }, { status });
+    }
+    if (err instanceof JupiterError) {
+      const status = err.status === 429 ? 429 : err.status === 400 ? 400 : 502;
       return NextResponse.json({ error: err.message }, { status });
     }
     const message = err instanceof Error ? err.message : "Unexpected error";

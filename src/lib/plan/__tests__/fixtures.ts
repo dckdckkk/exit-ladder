@@ -45,6 +45,7 @@ export function candles(hours = 168, price = 1): Candle[] {
 export function market(over: Partial<MarketInput> = {}): MarketInput {
   return {
     symbol: "TKN",
+    decimals: 6,
     priceUsd: 1,
     pools: [pool()],
     candles: candles(),

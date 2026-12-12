@@ -26,11 +26,12 @@ export async function loadMarket(mint: string): Promise<MarketInput> {
   )[0];
   const candles = top ? await getPoolOhlcv(top.address, { hours: 168, tokenMint: mint }).catch(() => []) : [];
 
-  const token = (tokens as Record<string, { symbol: string | null; priceUsd: number | null }>)[mint];
+  const token = (tokens as Record<string, { symbol: string | null; priceUsd: number | null; decimals: number | null }>)[mint];
   const priceUsd = prices[mint] ?? token?.priceUsd ?? (top ? num(top.side === "base" ? top.attributes.base_token_price_usd : top.attributes.quote_token_price_usd) : null) ?? 0;
 
   return {
     symbol: token?.symbol ?? info?.symbol ?? null,
+    decimals: token?.decimals ?? null,
     priceUsd,
     pools: poolInputs,
     candles,

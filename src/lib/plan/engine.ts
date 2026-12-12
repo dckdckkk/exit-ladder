@@ -215,6 +215,7 @@ export function buildPlan(input: PlanInput, market: MarketInput): Plan {
   return {
     mint: input.mint,
     symbol: market.symbol,
+    decimals: market.decimals,
     input,
     priceUsd: price,
     saleValueUsd,
