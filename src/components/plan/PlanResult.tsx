@@ -60,7 +60,10 @@ export function PlanResult({ plan, children }: { plan: Plan; children?: React.Re
             which is what the plan above uses.
           </p>
         )}
-        <p className="mt-4 text-xs text-muted">Estimates before swap and network fees. Each sell is re-checked against a live quote before you sign.</p>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted">Estimates before swap and network fees. Each sell is re-checked against a live quote before you sign.</p>
+          <Attribution />
+        </div>
       </section>
 
       {/* Flags */}
